@@ -99,6 +99,24 @@ export function clearNativeSubtitleHiding(): void {
 const OVERLAY_CLASS = "nsr-cap-overlay";
 const ROOT_REL_CLASS = "nsr-cap-root-rel";
 const LIFT_CLASS = "nsr-cap-lift";
+const SELECTABLE_CLASS = "nsr-cap-selectable";
+
+/**
+ * Events that must not reach the player while the user selects / looks up text
+ * in a selectable caption: TV 2 toggles play/pause on click and fullscreen on
+ * double-click. Hover (mousemove) still bubbles so the controls behave normally.
+ */
+const ISOLATED_EVENTS = [
+  "pointerdown",
+  "pointerup",
+  "mousedown",
+  "mouseup",
+  "click",
+  "dblclick",
+  "touchstart",
+  "touchend",
+  "contextmenu",
+] as const;
 
 let captionObserver: MutationObserver | null = null;
 let overrideEl: HTMLDivElement | null = null;
@@ -159,6 +177,11 @@ function ensureOverrideMounted(): boolean {
   if (!overrideEl) {
     overrideEl = document.createElement("div");
     overrideEl.className = OVERLAY_CLASS;
+    // Only the caption line boxes accept pointer events (and only when
+    // selectable), so these listeners never swallow clicks on the bare video.
+    for (const type of ISOLATED_EVENTS) {
+      overrideEl.addEventListener(type, (e) => e.stopPropagation());
+    }
   }
   if (overrideEl.parentElement !== root) root.appendChild(overrideEl);
   return true;
@@ -207,9 +230,22 @@ function controlsVisible(): boolean {
   return r.width > 0 && r.height > 0;
 }
 
+/**
+ * True while the user is pointing at or has text selected in our caption. The
+ * caption must not move then, or it would slide out from under the cursor when
+ * the hover itself makes TV 2 show its controls.
+ */
+function captionInUse(): boolean {
+  if (!overrideEl) return false;
+  if (overrideEl.querySelector(":hover")) return true;
+  const sel = document.getSelection();
+  return !!sel && !sel.isCollapsed && !!sel.anchorNode && overrideEl.contains(sel.anchorNode);
+}
+
 /** Toggle the "lift" class so the caption clears the control bar when shown. */
 function updateLift(): void {
   if (!overrideEl) return;
+  if (settings.selectableCaptions && captionInUse()) return;
   overrideEl.classList.toggle(LIFT_CLASS, controlsVisible());
 }
 
@@ -259,6 +295,8 @@ export function setNativeCaptionOverride(html: string): void {
     overrideEl!.innerHTML = html;
     lastHtml = html;
   }
+  overrideEl!.classList.toggle(SELECTABLE_CLASS, settings.selectableCaptions);
+  overrideEl!.style.setProperty("--nsr-bg-opacity", String(settings.bgOpacity / 100));
   syncOverlayFontSize();
   updateLift();
   startLiftPolling();

@@ -5,6 +5,7 @@
  */
 
 import {
+  BG_OPACITY,
   DisplayMode,
   ViewMode,
   FONT,
@@ -20,9 +21,10 @@ import {
 import {
   applyPlaybackRate,
   detectSourceLang,
-  isTranslationActive,
+  setBgOpacity,
   setDeeplApiKey,
   setDisplayMode,
+  setSelectableCaptions,
   setViewMode,
   setFontSize,
   setPlaybackRate,
@@ -30,6 +32,7 @@ import {
   setTranslator,
   settings,
   state,
+  usesOwnSingleCaption,
 } from "../core/state";
 import { queryRequired, readStorage, writeStorage } from "../core/utils";
 import { invalidateRender, render, updateStatus } from "./renderer";
@@ -74,6 +77,17 @@ overlay.innerHTML = `
         <option value="rolling">Rolling list</option>
         <option value="single">Single line (TV2)</option>
       </select>
+    </label>
+    <label class="nsr-settings-row" data-row="selectable">
+      <span data-i18n="setting_selectable_captions">Selectable captions</span>
+      <input class="nsr-check" type="checkbox" data-act="selectable-captions" />
+    </label>
+    <label class="nsr-settings-row">
+      <span data-i18n="setting_bg_opacity">Background opacity</span>
+      <span class="nsr-group">
+        <input class="nsr-range" type="range" min="${BG_OPACITY.min}" max="${BG_OPACITY.max}" step="${BG_OPACITY.step}" data-act="bg-opacity" />
+        <span class="nsr-range-value" data-bg-opacity-value></span>
+      </span>
     </label>
     <label class="nsr-settings-row">
       <span data-i18n="setting_ui_language">Menu language</span>
@@ -403,16 +417,26 @@ overlay.style.display = settings.viewMode === "single" ? "none" : "";
 
 // The "Text size" control resizes the rolling list, and in single mode it
 // resizes our injected caption — but our injected caption only exists when a
-// translation is shown. In single mode with "Original" (or translation off),
-// TV 2 renders its own caption and we can't resize it, so hide the control then.
+// translation is shown or selectable captions are on. Otherwise TV 2 renders
+// its own caption and we can't resize it, so hide the control then.
 const fontSizeRow = queryRequired<HTMLElement>(overlay, '[data-row="font-size"]');
 function syncFontSizeRowVisibility(): void {
-  const usable = settings.viewMode !== "single" || isTranslationActive();
+  const usable = settings.viewMode !== "single" || usesOwnSingleCaption();
   // A base CSS rule may set this row to display:flex; toggling [hidden] wouldn't
   // win (equal specificity), so hide via inline style instead.
   fontSizeRow.style.display = usable ? "" : "none";
 }
 syncFontSizeRowVisibility();
+
+// "Selectable captions" only affects the single-line on-video caption; the
+// rolling list is always selectable.
+const selectableRow = queryRequired<HTMLElement>(overlay, '[data-row="selectable"]');
+const selectableInput = queryRequired<HTMLInputElement>(overlay, 'input[data-act="selectable-captions"]');
+selectableInput.checked = settings.selectableCaptions;
+function syncSelectableRowVisibility(): void {
+  selectableRow.style.display = settings.viewMode === "single" ? "" : "none";
+}
+syncSelectableRowVisibility();
 
 /**
  * Show/hide the extension's rolling window and TV 2's own captions to match the
@@ -424,6 +448,7 @@ export function applyViewMode(): void {
   const single = settings.viewMode === "single";
   overlay.style.display = single ? "none" : "";
   syncFontSizeRowVisibility();
+  syncSelectableRowVisibility();
   applyNativeSubtitleVisibility();
   invalidateRender();
   render();
@@ -433,6 +458,31 @@ viewSel.addEventListener("change", () => {
   setViewMode(viewSel.value as ViewMode);
   applyViewMode();
 });
+
+selectableInput.addEventListener("change", () => {
+  setSelectableCaptions(selectableInput.checked);
+  applyViewMode();
+});
+
+// ---------- Background opacity ----------
+const bgOpacityInput = queryRequired<HTMLInputElement>(overlay, 'input[data-act="bg-opacity"]');
+const bgOpacityValue = queryRequired<HTMLElement>(overlay, "[data-bg-opacity-value]");
+function applyBgOpacity(): void {
+  overlay.style.setProperty("--nsr-bg-opacity", String(settings.bgOpacity / 100));
+  bgOpacityInput.value = String(settings.bgOpacity);
+  bgOpacityValue.textContent = settings.bgOpacity + "%";
+}
+applyBgOpacity();
+bgOpacityInput.addEventListener("input", () => {
+  setBgOpacity(parseInt(bgOpacityInput.value, 10));
+  applyBgOpacity();
+  render(); // the single-line caption picks up the new opacity on render
+});
+// Arrow keys on the slider / space on the checkbox must not reach TV 2's
+// keyboard shortcuts (seek, play/pause).
+[bgOpacityInput, selectableInput].forEach((el) =>
+  el.addEventListener("keydown", (e) => e.stopPropagation())
+);
 
 // ---------- Settings menu ----------
 const uiLangSel = queryRequired<HTMLSelectElement>(overlay, 'select[data-act="set-uilang"]');
@@ -618,6 +668,8 @@ function applyI18n(): void {
 
   setTitle('button[data-act="font-down"]', t("font_smaller"));
   setTitle('button[data-act="font-up"]', t("font_larger"));
+  setTitle('input[data-act="selectable-captions"]', t("selectable_captions_title"));
+  setTitle('input[data-act="bg-opacity"]', t("bg_opacity_title"));
 
   footEl.innerHTML = `<small>${t("tip")}</small>`;
 
@@ -652,6 +704,9 @@ applyI18n();
 
 // ---------- Click-to-seek ----------
 listEl.addEventListener("click", (e) => {
+  // Finishing a text selection (to copy / look up words) must not seek.
+  const sel = document.getSelection();
+  if (sel && !sel.isCollapsed && sel.anchorNode && listEl.contains(sel.anchorNode)) return;
   const cueEl = (e.target as HTMLElement).closest(".nsr-cue") as HTMLElement | null;
   if (!cueEl || !state.video) return;
   const s = parseFloat(cueEl.dataset.start || "0");

@@ -15,6 +15,11 @@ panel that:
 - lets you **click any line to seek** the video to that point,
 - adds a **playback-speed selector**,
 - adjusts **font size** (A− / A+),
+- has a **background opacity** slider so the window (and the on-video caption
+  box) can be made see-through and block less of the picture,
+- offers **selectable on-video captions** in the Single line view, so the
+  caption can be selected, copied or looked up with a dictionary extension
+  (e.g. Yomitan) without pausing the video,
 - can be **resized from any edge or corner** and dragged anywhere on screen,
 - hides TV 2 Play's native on-video subtitle while the panel is open, and restores
   it the moment you collapse the panel.
@@ -72,6 +77,8 @@ Then:
 | **Mode** | `Original` / `Translated` / `Bilingual`. Bilingual shows the original above and a smaller, blue, italic translation below. Hidden when language is off. |
 | **Speed** | Sets `video.playbackRate` and re-asserts it if the player tries to reset. |
 | **A− / A+** | Cue font size (10 px – 32 px, persisted). |
+| **Selectable captions** | Single line view only. Draws the on-video caption as real, selectable text (also in Original mode) so you can copy it or hover-look-up words; clicks on the caption don't pause the video. Off by default. |
+| **Background opacity** | 0–100 % opacity of the subtitle window and the on-video caption box (default 90 %). Text gets a shadow as the background fades so it stays readable. |
 | **⚙ Settings** | Opens a dropdown to change menu language, translator (Google or DeepL), playback speed and font size. Choosing DeepL reveals a field to paste your API key. |
 | **Hide / Show** | Collapses the window to just the toolbar, or restores its previous size. |
 
@@ -242,6 +249,8 @@ across reloads, but **size is** (`localStorage.tsr.size`).
 | `tsr.uiLang` | `en` / `no` (menu language) |
 | `tsr.translator` | `google` / `deepl` (default `google`) |
 | `tsr.deeplApiKey` | DeepL API key (used only when translator is `deepl`) |
+| `tsr.selectableCaptions` | `true` / `false` (default `false`) |
+| `tsr.bgOpacity` | Background opacity in percent, 0 – 100 (default `90`) |
 
 ## File layout
 

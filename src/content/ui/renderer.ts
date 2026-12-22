@@ -9,7 +9,7 @@
  */
 
 import { ROLL } from "../core/config";
-import { detectSourceLang, isTranslationActive, settings, state } from "../core/state";
+import { detectSourceLang, isTranslationActive, settings, state, usesOwnSingleCaption } from "../core/state";
 import { cueText, escapeHtml, formatTime, normalizeCueKey } from "../core/utils";
 import { listEl, statusEl, syncFooterTip } from "./overlay";
 import {
@@ -85,7 +85,9 @@ function cueInnerHtml(idx: number, original: string): string {
 
 /**
  * Single-mode display: TV 2 Play's own native single-line caption is used.
- *  - Original (or translation off): leave TV 2's caption exactly as it renders.
+ *  - Original (or translation off): leave TV 2's caption exactly as it renders,
+ *    unless "Selectable captions" is on — then mirror it in our own overlay so
+ *    the text can be selected, copied and looked up.
  *  - Translated: once ready, show a single translated line in the same spot.
  *  - Bilingual: show two styled lines — original on top, translation below. The
  *    translation line reserves its space immediately and is revealed in place
@@ -130,14 +132,15 @@ function cueIndexForDisplayed(displayed: string): number {
 }
 
 function renderSingleModeNative(): void {
-  // Translation off / Original → let TV 2 render its own caption untouched.
-  if (!isTranslationActive()) {
+  // Translation off / Original (and no selectable captions) → let TV 2 render
+  // its own caption untouched.
+  if (!usesOwnSingleCaption()) {
     clearNativeCaptionOverride();
     setNativeCueHidden(false);
     return;
   }
 
-  // Translation active: keep TV 2's native caption suppressed for the whole
+  // Our caption is shown: keep TV 2's native caption suppressed for the whole
   // duration (not just when we have a cue). Removing the suppression during the
   // gap between cues made TV 2's original flash for a frame when the next cue
   // painted, before our overlay caught up. Now only the overlay CONTENT changes;
@@ -151,6 +154,12 @@ function renderSingleModeNative(): void {
   const displayed = readDisplayedCaption();
   if (!displayed) {
     setNativeCaptionOverride(""); // in the gap: suppressed, nothing shown
+    return;
+  }
+
+  // Original only (selectable captions): mirror TV 2's text 1:1.
+  if (!isTranslationActive()) {
+    setNativeCaptionOverride(capLine("nsr-cap-orig", escapeHtml(displayed).replace(/\n/g, "<br/>")));
     return;
   }
 

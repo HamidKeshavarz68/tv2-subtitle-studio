@@ -4,6 +4,27 @@ All notable changes to this project will be documented in this file. The format
 is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-22
+
+### Added
+
+- **Selectable captions** (Settings, Single line view). The on-video caption is
+  drawn as real, selectable text — also in **Original** mode, where TV 2's own
+  caption was used before — so it can be selected, copied, or looked up with a
+  hover dictionary such as Yomitan. Clicking or double-clicking the caption no
+  longer pauses the video or toggles fullscreen, and the caption stays put while
+  you point at it instead of jumping when the player controls appear. Off by
+  default (`tsr.selectableCaptions`).
+- **Background opacity** slider (Settings, 0–100 %, default 90 %). Makes the
+  subtitle window and the on-video caption box see-through so they block less
+  of the picture; text gains a shadow as the background fades
+  (`tsr.bgOpacity`).
+
+### Changed
+
+- Selecting text in the Rolling list no longer seeks the video; a plain click
+  on a line still does.
+
 ## [0.5.2] - 2026-08-25
 
 ### Changed

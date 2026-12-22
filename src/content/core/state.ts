@@ -7,6 +7,7 @@
  */
 
 import {
+  BG_OPACITY,
   DEFAULT_TRANSLATOR,
   DisplayMode,
   FONT,
@@ -37,6 +38,8 @@ export const state: AppState = {
 
 export const clampFont = (n: number): number => clamp(n, FONT.min, FONT.max);
 export const clampSpeed = (n: number): number => clamp(n, SPEED.min, SPEED.max);
+export const clampBgOpacity = (n: number): number =>
+  clamp(Math.round(n), BG_OPACITY.min, BG_OPACITY.max);
 
 export interface Settings {
   targetLang: string;
@@ -46,6 +49,10 @@ export interface Settings {
   playbackRate: number;
   translator: TranslatorProvider;
   deeplApiKey: string;
+  /** Single-line view: draw our own selectable caption (also in Original mode). */
+  selectableCaptions: boolean;
+  /** Background opacity, in percent (see BG_OPACITY). */
+  bgOpacity: number;
 }
 
 export const settings: Settings = {
@@ -56,7 +63,31 @@ export const settings: Settings = {
   playbackRate: clampSpeed(parseFloat(readStorage(STORAGE_KEYS.playbackRate) || "") || SPEED.default),
   translator: readStorage(STORAGE_KEYS.translator) === "deepl" ? "deepl" : DEFAULT_TRANSLATOR,
   deeplApiKey: readStorage(STORAGE_KEYS.deeplApiKey) || "",
+  selectableCaptions: readStorage(STORAGE_KEYS.selectableCaptions) === "true",
+  bgOpacity: readBgOpacity(),
 };
+
+function readBgOpacity(): number {
+  const value = parseInt(readStorage(STORAGE_KEYS.bgOpacity) || "", 10);
+  return Number.isFinite(value) ? clampBgOpacity(value) : BG_OPACITY.default;
+}
+
+export function setSelectableCaptions(enabled: boolean): void {
+  settings.selectableCaptions = enabled;
+  writeStorage(STORAGE_KEYS.selectableCaptions, String(enabled));
+}
+
+export function setBgOpacity(percent: number): void {
+  settings.bgOpacity = clampBgOpacity(percent);
+  writeStorage(STORAGE_KEYS.bgOpacity, String(settings.bgOpacity));
+}
+
+/**
+ * Single-line view draws its own caption (instead of TV 2's) whenever a
+ * translation is shown or the user asked for selectable captions.
+ */
+export const usesOwnSingleCaption = (): boolean =>
+  isTranslationActive() || settings.selectableCaptions;
 
 function readTargetLang(): string {
   const value = readStorage(STORAGE_KEYS.targetLang);

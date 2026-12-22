@@ -41,6 +41,10 @@ export type MessageKey =
   | "setting_ui_language"
   | "setting_translator"
   | "setting_deepl_key"
+  | "setting_selectable_captions"
+  | "selectable_captions_title"
+  | "setting_bg_opacity"
+  | "bg_opacity_title"
   | "deepl_key_placeholder"
   | "deepl_fallback"
   | "feedback_intro"
@@ -83,6 +87,12 @@ const MESSAGES: Record<UiLang, Messages> = {
     setting_ui_language: "Menu language",
     setting_translator: "Translator",
     setting_deepl_key: "DeepL API key",
+    setting_selectable_captions: "Selectable captions",
+    selectable_captions_title:
+      "Show the on-video caption as selectable text, so you can copy it or look " +
+      "words up with a dictionary extension. Clicking the caption won't pause the video.",
+    setting_bg_opacity: "Background opacity",
+    bg_opacity_title: "How opaque the subtitle window and caption background are",
     deepl_key_placeholder: "Paste your DeepL API key",
     deepl_fallback: "DeepL unavailable - using free Google Translate.",
     feedback_intro: "Found a bug, issue or have a suggestion?",
@@ -122,6 +132,12 @@ const MESSAGES: Record<UiLang, Messages> = {
     setting_ui_language: "Menyspråk",
     setting_translator: "Oversetter",
     setting_deepl_key: "DeepL API-nøkkel",
+    setting_selectable_captions: "Markerbar tekst",
+    selectable_captions_title:
+      "Vis teksten på videoen som markerbar tekst, slik at du kan kopiere den eller " +
+      "slå opp ord med en ordbokutvidelse. Klikk på teksten pauser ikke videoen.",
+    setting_bg_opacity: "Bakgrunnsopasitet",
+    bg_opacity_title: "Hvor ugjennomsiktig bakgrunnen til vinduet og tekstingen er",
     deepl_key_placeholder: "Lim inn DeepL API-nøkkelen din",
     deepl_fallback: "DeepL utilgjengelig - bruker gratis Google Oversetter.",
     feedback_intro: "Funnet en feil eller har et forslag?",

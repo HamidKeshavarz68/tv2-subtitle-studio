@@ -51,9 +51,13 @@ export const STORAGE_KEYS = {
   uiLang: "tsr.uiLang",
   translator: "tsr.translator",
   deeplApiKey: "tsr.deeplApiKey",
+  selectableCaptions: "tsr.selectableCaptions",
+  bgOpacity: "tsr.bgOpacity",
 } as const;
 
 export const FONT = { min: 6, max: 36, step: 2, default: 12 } as const;
+/** Background opacity (percent) of the rolling window and on-video caption boxes. */
+export const BG_OPACITY = { min: 0, max: 100, step: 5, default: 90 } as const;
 export const SPEED = { min: 0.25, max: 4, default: 1 } as const;
 
 /** Minimum overlay window size, in px. */
